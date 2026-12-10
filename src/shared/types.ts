@@ -76,6 +76,9 @@ export interface HpcConfig {
   name: string
 }
 
+/** Refresh interval, and the shortest gap between two fetches (manual refreshes included). */
+export const POLL_INTERVAL_S = 60
+
 export const IPC_CHANNELS = {
   CLUSTER_DATA: 'cluster:data',
   CONNECTION_STATUS: 'cluster:status',

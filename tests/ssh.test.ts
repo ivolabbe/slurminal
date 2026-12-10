@@ -1,5 +1,7 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { join } from 'path'
+import { tmpdir } from 'os'
+import { readFileSync, writeFileSync } from 'fs'
 import { SSHManager } from '../src/main/ssh'
 
 const FAKE_SSH = join(__dirname, 'fixtures', 'fake-ssh.sh')
@@ -7,6 +9,8 @@ const FAKE_SSH = join(__dirname, 'fixtures', 'fake-ssh.sh')
 describe('SSHManager', () => {
   afterEach(() => {
     delete process.env.FAKE_SSH_MASTER
+    delete process.env.FAKE_SSH_LOG
+    vi.useRealTimers()
   })
 
   it('only uses the existing master, never opens a login', () => {
@@ -27,6 +31,28 @@ describe('SSHManager', () => {
     const ssh = new SSHManager('host', 'me', FAKE_SSH)
     await expect(ssh.connect()).rejects.toThrow(/No ssh master/)
     expect(ssh.status).toBe('disconnected')
+    ssh.dispose()
+  })
+
+  it('looks for a master once a minute while disconnected', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const log = join(tmpdir(), `fake-ssh-${process.pid}.log`)
+    writeFileSync(log, '')
+    process.env.FAKE_SSH_MASTER = '0'
+    process.env.FAKE_SSH_LOG = log
+    const checks = (): number => readFileSync(log, 'utf-8').split('\n').filter((l) => l.includes('-O check')).length
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 300))
+    const ssh = new SSHManager('host', 'me', FAKE_SSH)
+    await expect(ssh.connect()).rejects.toThrow(/No ssh master/)
+    vi.advanceTimersByTime(59_000)
+    await settle()
+    expect(checks()).toBe(1)
+    vi.advanceTimersByTime(1_000)
+    await settle()
+    expect(checks()).toBe(2)
+    vi.advanceTimersByTime(60_000)
+    await settle()
+    expect(checks()).toBe(3)
     ssh.dispose()
   })
 

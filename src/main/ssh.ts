@@ -16,7 +16,7 @@ import { execFile } from 'child_process'
 import { gunzipSync } from 'zlib'
 import type { ConnectionStatus } from '../shared/types'
 
-const CHECK_INTERVAL_MS = 10_000 // how often to look for a master while disconnected
+const CHECK_INTERVAL_MS = 60_000 // how often to look for a master while disconnected (local socket only)
 const EXEC_TIMEOUT_MS = 60_000
 const MAX_BUFFER_BYTES = 16 * 1024 * 1024
 const MAX_PARALLEL = 3 // sessions on the shared master at once (sshd MaxSessions is 10)

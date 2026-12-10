@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { ClusterData, ConnectionStatus, HpcConfig } from '../../../shared/types'
+import { POLL_INTERVAL_S } from '../../../shared/types'
 
 interface UseSlurmResult {
   data: ClusterData | null
@@ -18,14 +19,14 @@ export function useSlurm(): UseSlurmResult {
   const [config, setConfig] = useState<HpcConfig | null>(null)
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null)
   const [logTail, setLogTail] = useState<string | null>(null)
-  const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(30)
+  const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(POLL_INTERVAL_S)
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
 
   useEffect(() => {
     window.ozstar.getConfig().then(setConfig)
     window.ozstar.onClusterData((newData) => {
       setData(newData)
-      setSecondsUntilRefresh(30)
+      setSecondsUntilRefresh(POLL_INTERVAL_S)
     })
     window.ozstar.onConnectionStatus((newStatus) => {
       setStatus(newStatus as ConnectionStatus)

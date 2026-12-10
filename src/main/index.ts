@@ -5,13 +5,14 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { SSHManager } from './ssh'
 import { SlurmFetcher } from './slurm'
 import { loadConfig, saveConfig, type HpcConfig } from './config'
-import { IPC_CHANNELS } from '../shared/types'
+import { IPC_CHANNELS, POLL_INTERVAL_S } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
 let sshManager: SSHManager
 let slurmFetcher: SlurmFetcher
 let pollInterval: ReturnType<typeof setInterval> | null = null
 let sshReady = false
+let lastFetchMs = 0
 let config: HpcConfig
 
 function createWindow(): void {
@@ -41,6 +42,9 @@ function createWindow(): void {
 
 async function fetchAndSend(): Promise<void> {
   if (!mainWindow || sshManager.status !== 'connected') return
+  // At most one fetch per POLL_INTERVAL_S, also for manual refreshes (1 s slack for timer jitter)
+  if (Date.now() - lastFetchMs < (POLL_INTERVAL_S - 1) * 1000) return
+  lastFetchMs = Date.now()
   try {
     const data = await slurmFetcher.fetchAll()
     mainWindow.webContents.send(IPC_CHANNELS.CLUSTER_DATA, data)
@@ -58,7 +62,7 @@ function startPolling(): void {
   if (!sshReady) return
   stopPolling()
   fetchAndSend()
-  pollInterval = setInterval(fetchAndSend, 30_000)
+  pollInterval = setInterval(fetchAndSend, POLL_INTERVAL_S * 1000)
 }
 
 function stopPolling(): void {

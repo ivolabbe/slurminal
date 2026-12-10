@@ -18,7 +18,7 @@ Slurminal connects to any HPC cluster over SSH and gives you a live dashboard of
 - **Cluster Overview** -- node/core utilization bars, top users by core count
 - **Fair-Share** -- your current priority factor and effective usage
 - **Disk Quota** -- filesystem disk and inode usage with per-mount bars (via `quota -vs`)
-- **Auto-refresh** every 30 seconds with manual refresh on click
+- **Auto-refresh** every 60 seconds with manual refresh on click (at most one fetch per 60 s)
 - **First-launch setup** -- prompted for `user@host`, saved to `~/.slurminal.json`
 
 ## Install
