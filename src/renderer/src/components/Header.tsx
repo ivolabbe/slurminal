@@ -19,7 +19,7 @@ export function Header({ title, status, secondsUntilRefresh, lastUpdated, onRefr
           </span>
         )}
         <span className={`status-dot ${status}`} />
-        <span>{status}</span>
+        <span>{status === 'disconnected' ? 'no ssh master' : status}</span>
       </div>
     </div>
   )

@@ -55,7 +55,8 @@ npm run slurminal -- --host login.hpc.example.edu --user jsmith --title "My Clus
 
 ### Requirements
 
-- SSH key in `~/.ssh/` (ed25519, RSA, or ECDSA)
+- An open OpenSSH master connection to the host (`ControlMaster`/`ControlPath` in `~/.ssh/config`; open it with `ssh -fN <host>`).
+  Slurminal runs every command through it and never logs in by itself, so it works with 2FA; without a master it shows "no ssh master".
 - SLURM commands available on the remote host (`squeue`, `sinfo`, `sshare`, `sacct`, `quota`)
 
 ## Build standalone app

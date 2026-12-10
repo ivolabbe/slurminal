@@ -166,6 +166,11 @@ app.whenReady().then(async () => {
   sshManager = new SSHManager(config.host, config.user)
   sshManager.onStatusChange((status) => {
     mainWindow?.webContents.send(IPC_CHANNELS.CONNECTION_STATUS, status)
+    // Start polling the first time a master is found (at launch or when the user opens one later)
+    if (status === 'connected' && !sshReady) {
+      sshReady = true
+      startPolling()
+    }
   })
   slurmFetcher = new SlurmFetcher(sshManager, config.user)
 
@@ -183,11 +188,9 @@ app.whenReady().then(async () => {
   mainWindow?.on('show', () => { if (sshReady) startPolling() })
   mainWindow?.on('restore', () => { if (sshReady) startPolling() })
 
-  // Connect SSH and start polling immediately
+  // Look for the ssh master; polling starts from the status callback once one is found
   try {
     await sshManager.connect()
-    sshReady = true
-    startPolling()
   } catch (err) {
     console.error('Initial SSH connection failed:', err)
     mainWindow?.webContents.send(IPC_CHANNELS.CONNECTION_STATUS, 'disconnected')
